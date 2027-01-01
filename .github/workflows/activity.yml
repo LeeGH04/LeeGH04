@@ -1,0 +1,32 @@
+name: Draw activity
+
+on:
+  schedule:
+    - cron: "17 15 * * *" # 00:17 in Korea
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/draw_activity.py
+      - .github/workflows/activity.yml
+
+permissions:
+  contents: write
+
+concurrency: draw-activity
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Draw
+        run: python3 scripts/draw_activity.py "$GITHUB_REPOSITORY_OWNER" dist
+      - name: Publish to the output branch
+        working-directory: dist
+        run: |
+          git init -q -b output
+          git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Draw activity"
+          git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}" output
